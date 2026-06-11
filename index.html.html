@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>サッシ工場 日報</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:root{--bg:#1a1f2e;--bg2:#242938;--bg3:#2e3547;--acc:#3b82f6;--acc-d:#2563eb;--grn:#22c55e;--grn-d:#16a34a;--steel:#0f172a;--r:12px;--txt:#f1f5f9;--txt2:#94a3b8;--border:#3e4a63;--warn:#f59e0b;--red:#ef4444}
+html,body{width:100%;min-height:100vh;background:var(--bg);color:var(--txt);font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-user-select:none;user-select:none;font-size:16px;touch-action:manipulation}
+#app{max-width:480px;margin:0 auto}
+.hdr{background:var(--steel);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.hdr-title{font-weight:700;font-size:1rem}
+.hdr-time{font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc);letter-spacing:.05em}
+.tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border)}
+.tab{flex:1;text-align:center;padding:13px 0;font-size:.9rem;color:var(--txt2);font-weight:700;cursor:pointer;border-bottom:3px solid transparent}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc);background:var(--bg3)}
+.pane{display:none;padding:14px}
+.pane.active{display:block}
+.auto-banner{background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.4);border-radius:var(--r);padding:10px 14px;font-size:.9rem;font-weight:600;color:#93c5fd;margin-bottom:10px;display:none;align-items:center;gap:8px}
+.auto-banner.show{display:flex}
+.sec-title{font-size:.72rem;color:var(--txt2);margin-bottom:8px;font-weight:700;margin-top:16px;letter-spacing:.08em;text-transform:uppercase}
+.quick-row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:4px}
+.btn-quick{background:var(--grn);color:#fff;padding:18px 8px;border-radius:var(--r);text-align:center;font-size:1rem;font-weight:700;border:none;cursor:pointer}
+.btn-quick:active{background:var(--grn-d)}
+.btn-auto{padding:14px 6px;border-radius:var(--r);font-size:.9rem;font-weight:700;border:none;cursor:pointer;text-align:center;line-height:1.5}
+.btn-auto:active{opacity:.8}
+.btn-morning{background:#d97706;color:#fff}
+.btn-break{background:#7c3aed;color:#fff}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pbtn{background:var(--bg3);border:2px solid var(--border);padding:16px 4px;text-align:center;border-radius:var(--r);font-size:1rem;font-weight:700;color:var(--txt);cursor:pointer}
+.pbtn:active{opacity:.8}
+.pbtn.sel{background:var(--acc);color:#fff;border-color:var(--acc-d)}
+.pbtn.sel.oth{background:#475569;border-color:#334155}
+/* 数量液晶 */
+.num-wrap{position:relative;margin-bottom:10px}
+.num-disp{background:var(--steel);border:2px solid var(--border);border-radius:var(--r);padding:14px;font-size:2.4rem;text-align:right;font-weight:700;min-height:66px;color:var(--txt2);transition:border-color .2s,background .2s}
+.num-disp.has-val{border-color:var(--acc);color:var(--warn)}
+.num-disp.over-limit{border-color:var(--red)!important;color:var(--red)!important;animation:redpulse .4s ease-in-out}
+@keyframes redpulse{0%{background:var(--steel)}50%{background:rgba(239,68,68,.25)}100%{background:var(--steel)}}
+.num-limit-msg{position:absolute;top:50%;right:50%;transform:translate(50%,-50%);font-size:.75rem;font-weight:700;color:var(--red);display:none;white-space:nowrap}
+.num-limit-msg.show{display:block}
+.keypad-wrap{display:flex;gap:8px}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:3}
+.kbtn{background:var(--bg3);border:1px solid var(--border);padding:18px 5px;text-align:center;border-radius:10px;font-size:1.3rem;font-weight:700;color:var(--txt);cursor:pointer}
+.kbtn:active{background:var(--acc);color:#fff}
+.kbtn.clr{background:#7f1d1d;color:#fca5a5;border-color:#991b1b}
+.kbtn.clr:active{background:#ef4444}
+.side-btns{display:flex;flex-direction:column;gap:8px;flex:1.2}
+.btn-bs{background:#92400e;color:#fde68a;border:none;border-radius:10px;font-size:1.2rem;font-weight:700;flex:1;cursor:pointer}
+.btn-bs:active{background:var(--warn);color:#000}
+.btn-send{background:var(--acc);color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:700;flex:3;cursor:pointer;line-height:1.5}
+.btn-send:active{background:var(--acc-d)}
+.dt-card{background:var(--bg2);border-radius:var(--r);padding:12px;border:1px solid var(--border);margin-top:4px}
+.dt-val{text-align:center;font-size:.9rem;font-weight:700;color:var(--acc);margin-bottom:10px;padding:6px;border-radius:8px;background:rgba(59,130,246,.1)}
+.adj-wrap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:stretch}
+.adj-big{padding:14px 4px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);cursor:pointer;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%}
+.adj-big:active{opacity:.7}
+.adj-big.m{border-color:#1e40af;color:#93c5fd}
+.adj-big.p{border-color:#991b1b;color:#fca5a5}
+.adj-sub-wrap{display:flex;flex-direction:column;gap:8px}
+.adj-sub{padding:11px 4px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);cursor:pointer;font-size:.9rem;font-weight:700}
+.adj-sub:active{opacity:.7}
+.adj-sub.m{border-color:#1e40af;color:#93c5fd}
+.adj-sub.p{border-color:#991b1b;color:#fca5a5}
+.adj-lbl{font-size:.65rem;color:var(--txt2);font-weight:400}
+.summary-card{background:linear-gradient(135deg,#1e3a8a,#1e40af);color:#fff;padding:16px;border-radius:var(--r);margin-bottom:14px;text-align:center;border:1px solid #2563eb}
+.summary-num{font-size:2rem;font-weight:700;color:#93c5fd}
+.btn-copy{background:var(--bg3);color:var(--txt);width:100%;padding:16px;border-radius:var(--r);text-align:center;font-size:1rem;font-weight:700;border:1px solid var(--border);margin-bottom:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-copy:active{background:var(--acc);color:#fff}
+.btn-copy.done{background:var(--grn);color:#fff}
+.tl-item{background:var(--bg2);border-radius:10px;padding:12px;margin-bottom:8px;border:1px solid var(--border)}
+.tl-top{display:flex;justify-content:space-between;align-items:flex-start}
+.tl-left{flex:1;min-width:0}
+.tl-time{font-size:.8rem;color:var(--txt2);font-weight:700;margin-bottom:3px}
+.tl-proc{font-size:1rem;font-weight:700;color:var(--txt)}
+.tl-memo{font-size:.8rem;color:var(--txt2);margin-top:2px}
+.tl-qty{font-size:1.3rem;font-weight:700;color:var(--warn);flex-shrink:0;margin-left:10px}
+.tl-btns{display:flex;gap:6px;margin-top:8px}
+.tl-edit{background:rgba(59,130,246,.2);color:#93c5fd;border:none;padding:7px 12px;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;flex:1}
+.tl-edit:active{background:var(--acc);color:#fff}
+.tl-del{background:#7f1d1d;color:#fca5a5;border:none;padding:7px 12px;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;flex:1}
+.tl-del:active{background:#ef4444;color:#fff}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:var(--bg2);border-radius:var(--r);padding:20px;width:100%;max-width:400px;border:1px solid var(--border)}
+.modal-title{font-size:1rem;font-weight:700;margin-bottom:16px;color:var(--txt)}
+.modal-label{font-size:.8rem;color:var(--txt2);margin-bottom:6px;margin-top:12px;display:block}
+.modal-pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
+.modal-pbtn{background:var(--bg3);border:2px solid var(--border);padding:10px 4px;text-align:center;border-radius:8px;font-size:.9rem;font-weight:700;color:var(--txt);cursor:pointer}
+.modal-pbtn.sel{background:var(--acc);color:#fff;border-color:var(--acc-d)}
+.modal-input{width:100%;padding:10px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;font-size:1rem;color:var(--txt);outline:none;-webkit-user-select:text;user-select:text}
+.modal-input:focus{border-color:var(--acc)}
+.modal-btns{display:flex;gap:8px;margin-top:16px}
+.modal-save{flex:2;padding:12px;background:var(--acc);color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer}
+.modal-cancel{flex:1;padding:12px;background:var(--bg3);color:var(--txt2);border:1px solid var(--border);border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer}
+.empty{font-size:.9rem;color:var(--txt2);text-align:center;padding:40px 0}
+.flash{position:fixed;inset:0;background:rgba(34,197,94,.3);pointer-events:none;opacity:0;transition:opacity .25s;z-index:999}
+.flash.show{opacity:1}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(15,23,42,.95);color:#fff;padding:12px 24px;border-radius:30px;font-size:.95rem;font-weight:700;transition:transform .3s;z-index:1000;white-space:nowrap;border:1px solid var(--border)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-title">サッシ工場 日報 v7.5</div>
+    <div class="hdr-time" id="hTime">--:--:--</div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="sw('input',this)">入力</div>
+    <div class="tab" onclick="sw('history',this)">今日の記録</div>
+  </div>
+
+  <div id="pane-input" class="pane active">
+    <div class="auto-banner" id="autoBanner"></div>
+    <div class="sec-title">ワンタップ自動セット</div>
+    <div class="quick-row">
+      <button class="btn-quick" onclick="quickSend()">クイック完了</button>
+      <button class="btn-auto btn-morning" onclick="autoSend('朝礼')">朝礼</button>
+      <button class="btn-auto btn-break" onclick="autoSend('休憩')">休憩</button>
+    </div>
+    <div class="sec-title">工程を選択</div>
+    <div class="pgrid">
+      <button class="pbtn" onclick="selProc('切断',this)">切断</button>
+      <button class="pbtn" onclick="selProc('手加工',this)">手加工</button>
+      <button class="pbtn" onclick="selProc('NC加工',this)">NC加工</button>
+      <button class="pbtn" onclick="selProc('組立',this)">組立</button>
+      <button class="pbtn oth-p" onclick="selProc('その他',this)" style="grid-column:span 2">その他</button>
+    </div>
+    <div class="sec-title">数量を入力（最大999個）</div>
+    <div class="num-wrap">
+      <div class="num-disp" id="numDisp"> </div>
+      <div class="num-limit-msg" id="limitMsg">999個まで</div>
+    </div>
+    <div class="keypad-wrap">
+      <div class="kgrid">
+        <button class="kbtn" onclick="kp('7')">7</button>
+        <button class="kbtn" onclick="kp('8')">8</button>
+        <button class="kbtn" onclick="kp('9')">9</button>
+        <button class="kbtn" onclick="kp('4')">4</button>
+        <button class="kbtn" onclick="kp('5')">5</button>
+        <button class="kbtn" onclick="kp('6')">6</button>
+        <button class="kbtn" onclick="kp('1')">1</button>
+        <button class="kbtn" onclick="kp('2')">2</button>
+        <button class="kbtn" onclick="kp('3')">3</button>
+        <button class="kbtn clr" onclick="kp('C')">C</button>
+        <button class="kbtn" onclick="kp('0')">0</button>
+      </div>
+      <div class="side-btns">
+        <button class="btn-bs" onclick="kp('BS')">戻る</button>
+        <button class="btn-send" onclick="doSend()">送信<br>確定</button>
+      </div>
+    </div>
+    <div class="sec-title">時間調整</div>
+    <div class="dt-card">
+      <div class="dt-val" id="dtVal" onclick="resetDt()">設定時刻: -- (タップでリセット)</div>
+      <div class="adj-wrap">
+        <button class="adj-big m" onclick="adj(-60)">
+          <span style="font-size:1.3rem;font-weight:700">-1h</span>
+          <span class="adj-lbl">1時間前</span>
+        </button>
+        <div class="adj-sub-wrap">
+          <button class="adj-sub m" onclick="adj(-10)">-10分</button>
+          <button class="adj-sub p" onclick="adj(10)">+10分</button>
+        </div>
+        <button class="adj-big p" onclick="adj(60)">
+          <span style="font-size:1.3rem;font-weight:700">+1h</span>
+          <span class="adj-lbl">1時間後</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pane-history" class="pane">
+    <div class="summary-card">
+      <div style="font-size:.85rem;margin-bottom:4px;color:#bfdbfe">本日の製作 累計数量</div>
+      <div class="summary-num" id="totalQty">0 個</div>
+    </div>
+    <button class="btn-copy" id="copyBtn" onclick="copyExcel()">
+      Excel用にコピー (パソコンでCtrl+V)
+    </button>
+    <div id="timeline"></div>
+  </div>
+</div>
+
+<!-- 編集モーダル -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-title">記録を編集</div>
+    <span class="modal-label">時刻</span>
+    <input class="modal-input" type="time" id="editTime">
+    <span class="modal-label">工程</span>
+    <div class="modal-pgrid">
+      <button class="modal-pbtn" onclick="editSelProc('切断',this)">切断</button>
+      <button class="modal-pbtn" onclick="editSelProc('手加工',this)">手加工</button>
+      <button class="modal-pbtn" onclick="editSelProc('NC加工',this)">NC加工</button>
+      <button class="modal-pbtn" onclick="editSelProc('組立',this)">組立</button>
+      <button class="modal-pbtn" onclick="editSelProc('その他',this)" style="grid-column:span 2">その他</button>
+    </div>
+    <span class="modal-label">数量</span>
+    <input class="modal-input" type="number" id="editQty" min="0" max="999" placeholder="0">
+    <span class="modal-label">備考</span>
+    <input class="modal-input" type="text" id="editMemo" placeholder="備考（任意）">
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="modal-save" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="flash" id="fl"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var proc='',numStr='',adjMs=0,records=[];
+var editId=null,editProc='';
+var MAX_QTY=999;
+try{records=JSON.parse(localStorage.getItem('nippo_v75')||'[]');}catch(e){}
+
+function todayStr(){var n=new Date();return n.getFullYear()+'/'+(n.getMonth()+1<10?'0':'')+(n.getMonth()+1)+'/'+(n.getDate()<10?'0':'')+n.getDate();}
+function getTs(){return new Date(Date.now()+adjMs);}
+function fmtDt(d){var dt=d instanceof Date?d:new Date(d);return dt.getFullYear()+'/'+(dt.getMonth()+1<10?'0':'')+(dt.getMonth()+1)+'/'+(dt.getDate()<10?'0':'')+dt.getDate()+' '+(dt.getHours()<10?'0':'')+dt.getHours()+':'+(dt.getMinutes()<10?'0':'')+dt.getMinutes();}
+function fmtTime(d){var dt=d instanceof Date?d:new Date(d);return(dt.getHours()<10?'0':'')+dt.getHours()+':'+(dt.getMinutes()<10?'0':'')+dt.getMinutes();}
+function updDt(){document.getElementById('dtVal').textContent='設定時刻: '+fmtTime(getTs())+'  (タップでリセット)';}
+function adj(min){adjMs+=min*60000;updDt();showToast(min>0?'+'+min+'分':min+'分');}
+function resetDt(){adjMs=0;updDt();showToast('現在時刻にリセット');}
+
+function checkAutoSet(){
+  var n=new Date();var h=n.getHours();var m=n.getMinutes();
+  var today=todayStr();var key='autoset_'+today;
+  var done=localStorage.getItem(key)||'';
+  if(h===8&&m===30&&done.indexOf('朝礼')<0){
+    autoSend('朝礼');localStorage.setItem(key,done+'朝礼');
+    showBanner('朝礼を自動記録しました');
+  } else if(h===12&&m===0&&done.indexOf('休憩')<0){
+    autoSend('休憩');localStorage.setItem(key,done+'休憩');
+    showBanner('12:00 休憩を自動記録しました');
+  }
+}
+function showBanner(msg){var el=document.getElementById('autoBanner');el.textContent=msg;el.classList.add('show');setTimeout(function(){el.classList.remove('show');},5000);}
+
+function sw(name,btn){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.pane').forEach(function(p){p.classList.remove('active');});
+  btn.classList.add('active');document.getElementById('pane-'+name).classList.add('active');
+  if(name==='history')renderTimeline();
+}
+function selProc(p,btn){
+  proc=p;document.querySelectorAll('.pbtn').forEach(function(b){b.classList.remove('sel','oth');});
+  btn.classList.add('sel');if(p==='その他')btn.classList.add('oth');
+}
+
+// 3桁ロック機能
+function kp(k){
+  var el=document.getElementById('numDisp');
+  var lim=document.getElementById('limitMsg');
+  if(k==='C'){numStr='';el.classList.remove('over-limit');lim.classList.remove('show');}
+  else if(k==='BS'){numStr=numStr.slice(0,-1);el.classList.remove('over-limit');lim.classList.remove('show');}
+  else{
+    var next=numStr===''?k:numStr+k;
+    if(parseInt(next)>MAX_QTY){
+      el.classList.add('over-limit');lim.classList.add('show');
+      setTimeout(function(){el.classList.remove('over-limit');lim.classList.remove('show');},800);
+      return;
+    }
+    numStr=next;
+  }
+  el.textContent=numStr||' ';el.classList.toggle('has-val',numStr.length>0);
+}
+
+function saveAndSort(){
+  records.sort(function(a,b){return a.ts-b.ts;});
+  try{localStorage.setItem('nippo_v75',JSON.stringify(records.slice(-200)));}catch(e){}
+}
+function mkRec(p,qty,memo){var ts=getTs();return{id:Date.now()+Math.random(),ts:ts.getTime(),datetime:fmtDt(ts),process:p,qty:qty,memo:memo||''};}
+function addRec(r){records.push(r);saveAndSort();flash();}
+function doSend(){
+  if(!proc){showToast('工程を選んでください');return;}
+  var qty=parseInt(numStr)||0;
+  if(qty>MAX_QTY){showToast('999個まで入力できます');return;}
+  addRec(mkRec(proc,qty,''));
+  showToast(proc+' / '+qty+'個');
+  resetForm();
+}
+function quickSend(){addRec(mkRec('その他',0,'クイック完了'));showToast('クイック完了');}
+function autoSend(t){addRec(mkRec('その他',0,t));showToast(t+'を記録しました');}
+function resetForm(){
+  proc='';numStr='';adjMs=0;
+  document.querySelectorAll('.pbtn').forEach(function(b){b.classList.remove('sel','oth');});
+  var el=document.getElementById('numDisp');
+  el.textContent=' ';el.classList.remove('has-val','over-limit');
+  document.getElementById('limitMsg').classList.remove('show');
+  updDt();
+}
+
+// 編集モーダル
+function openEdit(id){
+  var r=records.find(function(x){return x.id===id;});
+  if(!r)return;
+  editId=id;editProc=r.process;
+  document.getElementById('editTime').value=r.datetime.split(' ')[1]||'';
+  document.getElementById('editQty').value=r.qty;
+  document.getElementById('editMemo').value=r.memo||'';
+  document.querySelectorAll('.modal-pbtn').forEach(function(b){b.classList.toggle('sel',b.textContent===r.process);});
+  document.getElementById('modalBg').classList.add('show');
+}
+function editSelProc(p,btn){editProc=p;document.querySelectorAll('.modal-pbtn').forEach(function(b){b.classList.remove('sel');});btn.classList.add('sel');}
+function closeModal(){document.getElementById('modalBg').classList.remove('show');editId=null;editProc='';}
+function saveEdit(){
+  var r=records.find(function(x){return x.id===editId;});
+  if(!r){closeModal();return;}
+  var t=document.getElementById('editTime').value;
+  var dateOnly=r.datetime.split(' ')[0];
+  r.datetime=dateOnly+' '+t;
+  r.ts=new Date(dateOnly.replace(/\//g,'-')+'T'+t).getTime();
+  r.process=editProc||r.process;
+  var q=parseInt(document.getElementById('editQty').value)||0;
+  r.qty=Math.min(q,MAX_QTY);
+  r.memo=document.getElementById('editMemo').value;
+  saveAndSort();closeModal();renderTimeline();showToast('編集しました');
+}
+
+function renderTimeline(){
+  var today=todayStr();
+  var recs=records.filter(function(r){return r.datetime.indexOf(today)===0;});
+  var total=0;recs.forEach(function(r){if(['切断','手加工','NC加工','組立'].indexOf(r.process)>=0)total+=r.qty;});
+  document.getElementById('totalQty').textContent=total+' 個';
+  var el=document.getElementById('timeline');
+  if(!recs.length){el.innerHTML='<div class="empty">今日の記録はまだありません</div>';return;}
+  el.innerHTML=recs.map(function(r){
+    return '<div class="tl-item">'+
+      '<div class="tl-top">'+
+        '<div class="tl-left">'+
+          '<div class="tl-time">'+r.datetime.split(' ')[1]+'</div>'+
+          '<div class="tl-proc">'+r.process+'</div>'+
+          (r.memo?'<div class="tl-memo">'+r.memo+'</div>':'')+
+        '</div>'+
+        '<span class="tl-qty">'+(r.qty>0?r.qty+'個':'-')+'</span>'+
+      '</div>'+
+      '<div class="tl-btns">'+
+        '<button class="tl-edit" onclick="openEdit('+r.id+')">編集</button>'+
+        '<button class="tl-del" onclick="delRec('+r.id+')">削除</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+function delRec(id){
+  records=records.filter(function(r){return r.id!==id;});
+  try{localStorage.setItem('nippo_v75',JSON.stringify(records));}catch(e){}
+  renderTimeline();showToast('削除しました');
+}
+function copyExcel(){
+  var today=todayStr();
+  var recs=records.filter(function(r){return r.datetime.indexOf(today)===0;});
+  if(!recs.length){showToast('今日の記録がありません');return;}
+  var text='日付/時刻\t作業者\t工程\t数量\t備考\n'+recs.map(function(r){return r.datetime+'\t自分\t'+r.process+'\t'+r.qty+'\t'+(r.memo||'');}).join('\n');
+  navigator.clipboard.writeText(text).then(function(){
+    var btn=document.getElementById('copyBtn');btn.classList.add('done');btn.textContent='コピー完了！ パソコンでCtrl+V';
+    showToast(recs.length+'件をコピーしました');
+    setTimeout(function(){btn.classList.remove('done');btn.textContent='Excel用にコピー (パソコンでCtrl+V)';},3000);
+  }).catch(function(){showToast('コピー失敗。ブラウザの許可を確認');});
+}
+function flash(){var e=document.getElementById('fl');e.classList.add('show');setTimeout(function(){e.classList.remove('show');},300);}
+function showToast(msg){var e=document.getElementById('toast');e.textContent=msg;e.classList.add('show');setTimeout(function(){e.classList.remove('show');},2200);}
+
+setInterval(function(){
+  var n=new Date();
+  document.getElementById('hTime').textContent=(n.getHours()<10?'0':'')+n.getHours()+':'+(n.getMinutes()<10?'0':'')+n.getMinutes()+':'+(n.getSeconds()<10?'0':'')+n.getSeconds();
+  updDt();checkAutoSet();
+},1000);
+updDt();
+</script>
+</body>
+</html>
